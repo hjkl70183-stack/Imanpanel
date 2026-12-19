@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ایمان کانفیگ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#07101d,#10243c);color:#edf5ff;font-family:Tahoma,Arial;min-height:100vh}
+header{padding:20px;background:#101d30;border-bottom:1px solid #263b56;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:45px;height:45px;border-radius:14px;background:linear-gradient(135deg,#39b7ff,#3769ff);display:grid;place-items:center;font-size:23px;font-weight:bold}
+h1{font-size:18px;margin:0 0 5px}
+small{color:#91a6bf}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.notice{background:#172a40;border:1px solid #34516f;padding:14px;border-radius:12px;font-size:12px;line-height:2;color:#b9d8f5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.stat,.card{background:#122239;border:1px solid #263b56;border-radius:15px;padding:17px}
+.stat strong{display:block;font-size:24px;margin-top:10px}
+.grid{display:grid;grid-template-columns:350px 1fr;gap:15px}
+.card h2{font-size:15px;margin:0 0 18px}
+label{display:block;font-size:12px;margin:14px 0 7px;color:#b8c9dc}
+input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #2a405b;background:#091626;color:white;font:13px Tahoma}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 14px;font:12px Tahoma}
+.primary{background:#258fff;color:white;width:100%;margin-top:18px}
+.secondary{background:#1b304a;color:white}
+.danger{background:#542638;color:#ff9cad}
+.toolbar,.actions{display:flex;gap:7px;flex-wrap:wrap}
+.toolbar input{flex:1;min-width:120px}
+.item{background:#0c192a;border:1px solid #263d58;border-radius:12px;padding:14px;margin-top:12px}
+.itemtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{background:#15334b;color:#8fd7ff;padding:6px 10px;border-radius:20px;font-size:10px}
+.meta{direction:ltr;text-align:left;font-size:11px;color:#91a6bf;margin:12px 0;overflow-wrap:anywhere}
+.empty{text-align:center;padding:35px;color:#91a6bf}
+pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.7}
+@media(max-width:750px){.grid{grid-template-columns:1fr}.stat{padding:12px}.stat strong{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<div class="logo">I</div>
+<div><h1>ایمان کانفیگ</h1><small>پنل مدیریت پروفایل‌ها</small></div>
+</div>
+<span>● نسخه ۱.۰</span>
+</header>
+<main>
+<div class="notice">
+این نسخه پنل مدیریت محلی پروفایل‌ها است. اطلاعات در مرورگر ذخیره می‌شوند و برای اتصال واقعی به سرور و تنظیمات معتبر نیاز دارید.
+</div>
+<div class="stats">
+<div class="stat"><small>کل پروفایل‌ها</small><strong id="total">۰</strong></div>
+<div class="stat"><small>پروتکل‌ها</small><strong id="protocols">۰</strong></div>
+<div class="stat"><small>وضعیت پنل</small><strong style="color:#31d49a;font-size:17px">آماده</strong></div>
+</div>
+<div class="grid">
+<section class="card">
+<h2>＋ افزودن پروفایل</h2>
+<form id="form">
+<label>نام پروفایل</label>
+<input id="name" placeholder="اتصال شخصی" required maxlength="50">
+<label>نوع پروتکل</label>
+<select id="protocol">
+<option>VLESS</option><option>VMess</option><option>Trojan</option><option>Shadowsocks</option>
+</select>
+<label>آدرس سرور</label>
+<input id="server" placeholder="example.com" required>
+<label>پورت</label>
+<input id="port" type="number" min="1" max="65535" required>
+<label>شناسه یا رمز</label>
+<input id="identity" required>
+<label>توضیحات</label>
+<input id="note">
+<button class="primary" type="submit">ذخیره پروفایل</button>
+</form>
+</section>
+<section class="card">
+<h2>پروفایل‌های ذخیره‌شده</h2>
+<div class="toolbar">
+<input id="search" placeholder="جست‌وجو...">
+<button class="secondary" id="export">خروجی JSON</button>
+<button class="secondary" id="importBtn">ورود JSON</button>
+<input id="importFile" type="file" accept=".json" hidden>
+</div>
+<div id="list"></div>
+<h2 style="margin-top:25px">پیش‌نمایش اطلاعات</h2>
+<div class="item">
+<pre id="output">یک پروفایل انتخاب کنید.</pre>
+<button class="secondary" id="copy">کپی اطلاعات</button>
+</div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let profiles=[];
+try{profiles=JSON.parse(localStorage.getItem('iman_profiles')||'[]');if(!Array.isArray(profiles))profiles=[]}catch(e){profiles=[]}
+let selected=null;
+function save(){
+localStorage.setItem('iman_profiles',JSON.stringify(profiles));
+render();
+}
+function show(id){
+selected=id;
+const p=profiles.find(x=>x.id===id);
+$('output').textContent=p?JSON.stringify(p,null,2):'یک پروفایل انتخاب کنید.';
+}
+function render(){
+$('total').textContent=profiles.length.toLocaleString('fa-IR');
+$('protocols').textContent=new Set(profiles.map(p=>p.protocol)).size.toLocaleString('fa-IR');
+const q=$('search').value.trim().toLowerCase();
+const filtered=profiles.filter(p=>(p.name+' '+p.server+' '+p.protocol).toLowerCase().includes(q));
+$('list').innerHTML='';
+if(!filtered.length){
+$('list').innerHTML='<div class="empty">هنوز پروفایلی ثبت نشده است.</div>';
+return;
+}
+filtered.forEach(p=>{
+const d=document.createElement('div');
+d.className='item';
+const top=document.createElement('div');top.className='itemtop';
+const title=document.createElement('strong');title.textContent=p.name;
+const tag=document.createElement('span');tag.className='tag';tag.textContent=p.protocol;
+top.append(title,tag);
+const meta=document.createElement('div');meta.className='meta';meta.textContent=p.server+':'+p.port;
+const actions=document.createElement('div');actions.className='actions';
+const view=document.createElement('button');view.className='secondary';view.textContent='مشاهده';view.onclick=()=>show(p.id);
+const copy=document.createElement('button');copy.className='secondary';copy.textContent='کپی';copy.onclick=()=>copyText(JSON.stringify(p,null,2));
+const del=document.createElement('button');del.className='danger';del.textContent='حذف';
+del.onclick=()=>{
+if(confirm('این پروفایل حذف شود؟')){
+profiles=profiles.filter(x=>x.id!==p.id);
+if(selected===p.id)show(null);
+save();
+}
+};
+actions.append(view,copy,del);
+d.append(top,meta,actions);
+$('list').appendChild(d);
+});
+}
+async function copyText(t){
+try{await navigator.clipboard.writeText(t);alert('کپی شد.')}
+catch(e){alert('امکان کپی خودکار وجود ندارد. متن را دستی انتخاب کنید.')}
+}
+$('form').addEventListener('submit',e=>{
+e.preventDefault();
+const p={
+id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+name:$('name').value.trim(),
+protocol:$('protocol').value,
+server:$('server').value.trim(),
+port:Number($('port').value),
+identity:$('identity').value.trim(),
+note:$('note').value.trim(),
+createdAt:new Date().toISOString()
+};
+if(!p.name||!p.server||!p.identity||!Number.isInteger(p.port)||p.port<1||p.port>65535){
+alert('اطلاعات واردشده معتبر نیست.');return;
+}
+profiles.unshift(p);
+save();
+show(p.id);
+e.target.reset();
+});
+$('search').addEventListener('input',render);
+$('export').onclick=()=>{
+const blob=new Blob([JSON.stringify(profiles,null,2)],{type:'application/json'});
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='iman-config-profiles.json';
+a.click();
+URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+try{
+const data=JSON.parse(await e.target.files[0].text());
+if(!Array.isArray(data))throw Error();
+const valid=data.filter(p=>p&&typeof p.name==='string'&&typeof p.server==='string'&&typeof p.protocol==='string');
+profiles=[...valid,...profiles];
+save();
+alert('ورود اطلاعات انجام شد.');
+}catch(err){alert('فایل JSON معتبر نیست.')}
+e.target.value='';
+};
+$('copy').onclick=()=>copyText($('output').textContent);
+render();
+</script>
+</body>
+</html>
